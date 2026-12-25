@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>day 26</title>
+<link href="https://fonts.googleapis.com/css2?family=Chewy&family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --deep: #23428f;
+    --blue: #5b8cff;
+    --baby: #bfe0ff;
+    --white: #ffffff;
+    --pink: #ffa9cb;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; background: #c9e4ff; }
+  body {
+    margin: 0; min-height: 100vh; overflow-x: hidden;
+    color: var(--deep); text-align: center;
+    font-family: "Fredoka", "Trebuchet MS", sans-serif;
+    background: #c9e4ff;
+  }
+  main { max-width: 420px; margin: 0 auto; padding: 30px 18px 50px; }
+  h1 {
+    margin: 0; font-family: "Chewy", cursive; font-weight: normal;
+    font-size: clamp(4.2rem, 23vw, 6.4rem); line-height: 1;
+    color: var(--white); text-shadow: 0 6px 0 var(--blue);
+  }
+  .sub {
+    display: inline-block; margin: 14px 0 0; padding: 6px 18px;
+    background: var(--white); border-radius: 99px; font-weight: 600;
+  }
+
+  .candy {
+    display: block; width: 100%; max-width: 280px; margin: 24px auto 8px; padding: 0;
+    background: none; border: 0; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    animation: float 3s ease-in-out infinite;
+  }
+  .candy:disabled { cursor: default; }
+  .candy:focus-visible { outline: 3px dashed var(--deep); border-radius: 30px; }
+  .candy svg { display: block; width: 100%; overflow: visible; }
+  @keyframes float { 50% { transform: translateY(-10px) rotate(-4deg); } }
+  .left, .right { transition: transform .4s; }
+  .candy.open .left { transform: translateX(-10px); }
+  .candy.open .right { transform: translateX(10px); }
+
+  .card {
+    padding: 18px 14px; background: var(--white);
+    border: 4px solid var(--blue); border-radius: 28px;
+    box-shadow: 0 8px 0 rgba(35,66,143,.18);
+  }
+  .card p { margin: 4px 0 12px; font-weight: 600; }
+  .clock { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .clock div { padding: 10px 0; background: var(--baby); border-radius: 18px; }
+  .clock b { display: block; font-family: "Chewy", cursive; font-weight: normal; font-size: 2rem; }
+  .clock span { font-size: .75rem; }
+
+  input {
+    width: 100%; padding: 12px; font: inherit; font-size: 1rem; text-align: center;
+    color: var(--deep); background: #eef6ff;
+    border: 2px dashed var(--blue); border-radius: 99px;
+  }
+  .copy {
+    width: 100%; margin-top: 10px; padding: 10px;
+    font: 1.5rem "Chewy", cursive; color: var(--white); background: var(--blue);
+    border: 0; border-radius: 99px; box-shadow: 0 5px 0 var(--deep); cursor: pointer;
+  }
+  .copy:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--deep); }
+  .card .tiny { margin: 14px 0 0; font-size: .8rem; font-weight: 400; }
+  @media (prefers-reduced-motion: reduce) { .candy { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>day 26</h1>
+  <p class="sub">of 31 </p>
+
+  <button class="candy" id="candy" type="button" aria-label="unwrap the candy" disabled>
+    <svg viewBox="0 0 220 150" aria-hidden="true">
+      <path class="left" d="M60 75L14 40v70z" fill="#5b8cff" stroke="#5b8cff" stroke-width="10" stroke-linejoin="round"/>
+      <path class="right" d="M160 75l46-35v70z" fill="#5b8cff" stroke="#5b8cff" stroke-width="10" stroke-linejoin="round"/>
+      <circle cx="110" cy="75" r="55" fill="#3f7bff"/>
+      <path d="M75 62q10-22 34-27" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+    </svg>
+  </button>
+
+  <section class="card" id="waiting">
+    <p id="status">this candy is wrapped until the 26th of december </p>
+    <div class="clock" role="timer">
+      <div><b id="cd">0</b><span>days</span></div>
+      <div><b id="ch">00</b><span>hours</span></div>
+      <div><b id="cm">00</b><span>min</span></div>
+      <div><b id="cs">00</b><span>sec</span></div>
+    </div>
+  </section>
+
+  <section class="card" id="opened" hidden>
+    <p>yay!! yum! </p>
+    <input id="gamelink" type="text" readonly aria-label="link" value="https://aliceinchains94.github.io/callofischga/">
+    <button class="copy" id="copyBtn" type="button">copy it</button>
+    <p class="tiny">paste it into your browser<br>(or press and hold the box to copy)</p>
+  </section>
+</main>
+
+<script>
+  var UNLOCK = new Date("2026-12-26T00:00:00+03:00");
+  var PREVIEW = false;
+
+  function el(id) { return document.getElementById(id); }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+
+  var isOpen = false;
+  var timer = null;
+
+  function showOpen() {
+    isOpen = true;
+    clearInterval(timer);
+    el("candy").disabled = false;
+    el("status").textContent = "it's time! tap the candy ♡";
+    document.querySelector(".clock").hidden = true;
+  }
+
+  function tick() {
+    if (isOpen) return;
+    var left = UNLOCK.getTime() - Date.now();
+    if (PREVIEW || left <= 0) { showOpen(); return; }
+    var s = Math.floor(left / 1000);
+    el("cd").textContent = Math.floor(s / 86400);
+    el("ch").textContent = pad(Math.floor(s % 86400 / 3600));
+    el("cm").textContent = pad(Math.floor(s % 3600 / 60));
+    el("cs").textContent = pad(s % 60);
+  }
+
+  timer = setInterval(tick, 1000);
+  tick();
+
+  el("candy").addEventListener("click", function () {
+    this.classList.add("open");
+    el("waiting").hidden = true;
+    el("opened").hidden = false;
+    el("opened").scrollIntoView({ block: "nearest" });
+  });
+
+  el("copyBtn").addEventListener("click", function () {
+    var btn = this;
+    var input = el("gamelink");
+    function done(ok) {
+      btn.textContent = ok ? "copied! ♡" : "press and hold the box to copy";
+    }
+    function fallback() {
+      input.focus();
+      input.select();
+      input.setSelectionRange(0, 9999);
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      done(ok);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(input.value).then(function () { done(true); }, fallback);
+    } else {
+      fallback();
+    }
+  });
+</script>
+</body>
+</html>
